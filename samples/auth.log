@@ -1,0 +1,16 @@
+Nov 29 02:14:01 web01 sshd[2101]: Failed password for root from 185.220.101.5 port 41022 ssh2
+Nov 29 02:14:03 web01 sshd[2103]: Failed password for root from 185.220.101.5 port 41030 ssh2
+Nov 29 02:14:05 web01 sshd[2105]: Failed password for invalid user admin from 185.220.101.5 port 41038 ssh2
+Nov 29 02:14:07 web01 sshd[2107]: Failed password for invalid user oracle from 185.220.101.5 port 41046 ssh2
+Nov 29 02:14:09 web01 sshd[2109]: Failed password for invalid user ubuntu from 185.220.101.5 port 41054 ssh2
+Nov 29 02:14:11 web01 sshd[2111]: Failed password for invalid user test from 185.220.101.5 port 41062 ssh2
+Nov 29 02:14:13 web01 sshd[2113]: Failed password for invalid user postgres from 185.220.101.5 port 41070 ssh2
+Nov 29 03:02:44 web01 sshd[2301]: Failed password for mudasir from 203.0.113.77 port 52110 ssh2
+Nov 29 03:02:50 web01 sshd[2303]: Failed password for mudasir from 203.0.113.77 port 52114 ssh2
+Nov 29 03:02:58 web01 sshd[2305]: Failed password for mudasir from 203.0.113.77 port 52118 ssh2
+Nov 29 03:03:09 web01 sshd[2307]: Accepted password for mudasir from 203.0.113.77 port 52122 ssh2
+Nov 29 09:15:22 web01 sshd[2500]: Accepted publickey for mudasir from 192.168.1.50 port 50111 ssh2
+Nov 29 09:40:01 web01 sshd[2511]: Failed password for mudasir from 192.168.1.50 port 50230 ssh2
+Nov 29 10:00:00 web01 CRON[2600]: pam_unix(cron:session): session opened for user root
+this line is garbage and should be skipped safely
+Nov 29 11:30:00 web01 sshd[2700]: Failed password for root from 2001:db8::bad:1 port 60001 ssh2
