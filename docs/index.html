@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Log Analyzer — Live Demo</title>
+<meta name="description" content="Paste an SSH auth log or web access log and find brute force, password spraying, suspicious IPs and possible compromises, like a SOC analyst. Runs in your browser." />
+<style>
+:root{--bg:#0a0f0a;--panel:#111a12;--panel2:#16241a;--ink:#e3f2e5;--muted:#86a58b;--line:#1f3524;--accent:#7CFC8A;--crit:#ff4d5e;--high:#ff9142;--med:#f5d142;--mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--mono);min-height:100vh;background-image:linear-gradient(#0e1a0f 1px,transparent 1px);background-size:100% 28px}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);letter-spacing:-.01em}h1 b{color:var(--accent)}
+h1::before{content:"$ ";color:var(--accent)}
+.sub{color:var(--muted);margin-top:6px;max-width:72ch;font-family:system-ui,sans-serif}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:.72rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-bottom:10px}
+textarea{width:100%;min-height:330px;background:#070c07;color:#b9f5c0;border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 var(--mono);resize:vertical;white-space:pre;overflow:auto}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+button,select{background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font:600 .82rem var(--mono);cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:#04200a;border-color:var(--accent)}
+label{font-size:.78rem;color:var(--muted);display:flex;gap:6px;align-items:center}
+input[type=number]{width:62px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit}
+.err{color:#ff9aa4;margin-top:10px;min-height:1.2em;font-size:.85rem}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:#0b130c;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.kpi small{display:block;color:var(--muted);font-size:.65rem;text-transform:uppercase;letter-spacing:.1em}
+.kpi b{font-size:1.15rem}
+.finding{border-left:4px solid var(--med);background:#0e170f;border-radius:0 8px 8px 0;padding:9px 12px;margin-bottom:7px;font-size:.85rem}
+.finding.critical{border-color:var(--crit);background:#2a1014}.finding.high{border-color:var(--high)}
+.sev{font-size:.66rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+.critical .sev{color:var(--crit)}.high .sev{color:var(--high)}.medium .sev{color:var(--med)}
+.ty{color:var(--muted);font-size:.72rem}
+table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{padding:6px 4px;text-align:left;border-top:1px solid var(--line)}th{color:var(--muted);font-size:.68rem;text-transform:uppercase;border-top:0}
+.bar{height:6px;background:var(--accent);border-radius:3px;display:block;min-width:2px}
+.empty{color:var(--muted);text-align:center;padding:30px 0}
+.note{margin-top:20px;font-size:.82rem;color:var(--muted);font-family:system-ui,sans-serif}footer{margin-top:24px;font-size:.8rem;color:var(--muted);font-family:system-ui,sans-serif}footer a,.note a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Log <b>Analyzer</b></h1>
+  <p class="sub">Paste an SSH auth log (<code>/var/log/auth.log</code>) or an Apache/Nginx access log. It flags brute force, password spraying, probing, attack paths and, most importantly, <b>successful logins that followed failures</b>. Processed locally; nothing is uploaded.</p>
+  <div class="grid">
+    <section class="card">
+      <h2>Log input</h2>
+      <textarea id="input" spellcheck="false" aria-label="Log input" placeholder="Paste log lines here…"></textarea>
+      <div class="row">
+        <button class="primary" id="run">Analyze</button>
+        <button data-s="ssh">SSH sample</button>
+        <button data-s="web">Web sample</button>
+        <button data-s="clean">Clean sample</button>
+        <label>Type <select id="type"><option value="auto">auto</option><option value="ssh">ssh</option><option value="web">web</option></select></label>
+        <label>Threshold <input id="thr" type="number" min="1" max="1000" value="5" /></label>
+      </div>
+      <div class="err" id="err" role="alert"></div>
+    </section>
+    <section class="card" aria-live="polite">
+      <h2>Analysis</h2>
+      <div class="empty" id="empty">Load a sample or paste a log, then Analyze.</div>
+      <div id="out" hidden>
+        <div class="kpis" id="kpis"></div>
+        <h2>Findings</h2><div id="findings"></div>
+        <h2 style="margin-top:14px">Top IPs</h2><div id="top"></div>
+      </div>
+    </section>
+  </div>
+  <p class="note">Educational tool. Real SOCs correlate far more signals (geo-IP, threat intel, user baselines). Thresholds are tunable above. The same rules power the <a href="https://github.com/muhammadmudasir-gif/log-analyzer">Python CLI</a>.</p>
+  <footer>Built by <a href="https://muhammadmudasir-gif.github.io/">Mudasir</a> · Project 4 of an 8-project cybersecurity series</footer>
+</div>
+<script src="loganalyzer.js"></script>
+<script>
+const SAMPLES = {
+ssh: `Nov 29 02:14:01 web01 sshd[2101]: Failed password for root from 185.220.101.5 port 41022 ssh2
+Nov 29 02:14:03 web01 sshd[2103]: Failed password for root from 185.220.101.5 port 41030 ssh2
+Nov 29 02:14:05 web01 sshd[2105]: Failed password for invalid user admin from 185.220.101.5 port 41038 ssh2
+Nov 29 02:14:07 web01 sshd[2107]: Failed password for invalid user oracle from 185.220.101.5 port 41046 ssh2
+Nov 29 02:14:09 web01 sshd[2109]: Failed password for invalid user ubuntu from 185.220.101.5 port 41054 ssh2
+Nov 29 02:14:11 web01 sshd[2111]: Failed password for invalid user test from 185.220.101.5 port 41062 ssh2
+Nov 29 02:14:13 web01 sshd[2113]: Failed password for invalid user postgres from 185.220.101.5 port 41070 ssh2
+Nov 29 03:02:44 web01 sshd[2301]: Failed password for mudasir from 203.0.113.77 port 52110 ssh2
+Nov 29 03:02:50 web01 sshd[2303]: Failed password for mudasir from 203.0.113.77 port 52114 ssh2
+Nov 29 03:02:58 web01 sshd[2305]: Failed password for mudasir from 203.0.113.77 port 52118 ssh2
+Nov 29 03:03:09 web01 sshd[2307]: Accepted password for mudasir from 203.0.113.77 port 52122 ssh2
+Nov 29 09:15:22 web01 sshd[2500]: Accepted publickey for mudasir from 192.168.1.50 port 50111 ssh2
+Nov 29 09:40:01 web01 sshd[2511]: Failed password for mudasir from 192.168.1.50 port 50230 ssh2
+Nov 29 10:00:00 web01 CRON[2600]: pam_unix(cron:session): session opened for user root
+this line is garbage and should be skipped safely
+Nov 29 11:30:00 web01 sshd[2700]: Failed password for root from 2001:db8::bad:1 port 60001 ssh2`,
+web: `198.51.100.9 - - [29/Nov/2026:10:00:01 +0500] "GET /index.html HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+198.51.100.9 - - [29/Nov/2026:10:00:05 +0500] "GET /about HTTP/1.1" 200 2048 "-" "Mozilla/5.0"
+203.0.113.50 - - [29/Nov/2026:11:00:01 +0500] "GET /.env HTTP/1.1" 404 120 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:02 +0500] "GET /wp-login.php HTTP/1.1" 404 120 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:03 +0500] "GET /../../etc/passwd HTTP/1.1" 400 0 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:04 +0500] "GET /phpmyadmin/ HTTP/1.1" 404 120 "-" "curl/8.0"
+192.0.2.33 - - [29/Nov/2026:12:00:01 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:02 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:03 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:04 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:05 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+not a log line`,
+clean: `Nov 29 09:15:22 web01 sshd[2500]: Accepted publickey for mudasir from 192.168.1.50 port 50111 ssh2
+Nov 29 09:40:01 web01 sshd[2511]: Failed password for mudasir from 192.168.1.50 port 50230 ssh2
+Nov 29 09:40:09 web01 sshd[2513]: Accepted password for mudasir from 192.168.1.50 port 50232 ssh2`};
+const $ = (i) => document.getElementById(i);
+const MAX_BYTES = 5 * 1024 * 1024;
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function kpi(label, value) { const d = el("div", "kpi"); d.append(el("small", "", label), el("b", "", String(value))); return d; }
+function render(r) {
+  $("empty").hidden = true; $("out").hidden = false;
+  const k = $("kpis"); k.replaceChildren(kpi("Log type", r.kind), kpi("Events parsed", r.total_events), kpi("Skipped lines", r.skipped_lines));
+  if (r.kind === "ssh") k.append(kpi("Failed logins", r.failed_logins));
+  else k.append(kpi("Unique IPs", r.unique_ips));
+  const f = $("findings"); f.replaceChildren();
+  if (!r.findings.length) f.append(el("div", "empty", "No findings: nothing suspicious above the threshold."));
+  r.findings.forEach((x) => { const d = el("div", "finding " + x.severity); d.append(el("span", "sev", x.severity), el("span", "ty", x.type + "  "), el("div", "", x.detail)); f.append(d); });
+  const t = $("top"); t.replaceChildren();
+  if (r.top_ips.length) {
+    const max = Math.max(...r.top_ips.map((x) => x.failures ?? x.requests));
+    const tb = el("table"); const head = el("tr"); ["IP", r.kind === "ssh" ? "Failures" : "Requests", ""].forEach((h) => head.append(el("th", "", h))); tb.append(head);
+    r.top_ips.slice(0, 8).forEach((x) => { const n = x.failures ?? x.requests; const tr = el("tr"); const bar = el("span", "bar"); bar.style.width = Math.max(2, (n / max) * 100) + "%"; const c3 = el("td"); c3.style.width = "40%"; c3.append(bar); tr.append(el("td", "", x.ip), el("td", "", String(n)), c3); tb.append(tr); });
+    t.append(tb);
+  }
+}
+function run() {
+  $("err").textContent = "";
+  const v = $("input").value;
+  if (!v.trim()) { $("err").textContent = "Paste a log first, or load a sample."; return; }
+  if (v.length > MAX_BYTES) { $("err").textContent = "That is over 5 MB. Please paste a smaller excerpt."; return; }
+  const thr = Math.floor(Number($("thr").value));
+  if (!Number.isFinite(thr) || thr < 1 || thr > 1000) { $("err").textContent = "Threshold must be a whole number from 1 to 1000."; return; }
+  const r = LogAnalyzer.run(v, $("type").value, thr, new Date().getFullYear());
+  if (r.error) { $("err").textContent = r.error; $("out").hidden = true; $("empty").hidden = false; return; }
+  render(r);
+}
+$("run").onclick = run;
+document.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { $("input").value = SAMPLES[b.dataset.s]; $("type").value = "auto"; run(); }));
+</script>
+</body>
+</html>
