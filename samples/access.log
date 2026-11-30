@@ -1,0 +1,12 @@
+198.51.100.9 - - [29/Nov/2026:10:00:01 +0500] "GET /index.html HTTP/1.1" 200 5120 "-" "Mozilla/5.0"
+198.51.100.9 - - [29/Nov/2026:10:00:05 +0500] "GET /about HTTP/1.1" 200 2048 "-" "Mozilla/5.0"
+203.0.113.50 - - [29/Nov/2026:11:00:01 +0500] "GET /.env HTTP/1.1" 404 120 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:02 +0500] "GET /wp-login.php HTTP/1.1" 404 120 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:03 +0500] "GET /../../etc/passwd HTTP/1.1" 400 0 "-" "curl/8.0"
+203.0.113.50 - - [29/Nov/2026:11:00:04 +0500] "GET /phpmyadmin/ HTTP/1.1" 404 120 "-" "curl/8.0"
+192.0.2.33 - - [29/Nov/2026:12:00:01 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:02 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:03 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:04 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+192.0.2.33 - - [29/Nov/2026:12:00:05 +0500] "POST /login HTTP/1.1" 401 80 "-" "python-requests"
+not a log line
